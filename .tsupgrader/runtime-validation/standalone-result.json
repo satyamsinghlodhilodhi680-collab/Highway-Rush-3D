@@ -1,0 +1,161 @@
+{
+  "planHash": "50359241a2b2968e33a83103da33ad208df8f6f0858adb983cc7759f0d66a42b",
+  "phase": "standalone",
+  "recordedAtUtc": "2027-01-01T11:44:07.7425432Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 11639,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E highway-rush-3d@1.0.0 build\r\n\u003E node ./node_modules/vite/bin/vite.js build\r\n\r\n\u001B[36mvite v8.4.6 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 16 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                            15.76 kB \u2502 gzip:   3.56 kB\r\ndist/assets/traffic-sedan-Bw7tv9Mh.glb  1,599.22 kB\r\ndist/assets/player-car-BT1_c3o-.glb     1,820.88 kB\r\ndist/assets/traffic-suv-cVQ_mK6T.glb    1,894.20 kB\r\ndist/assets/pine-tree-CWdDsDWe.glb      3,481.05 kB\r\ndist/assets/oak-tree-CEiSj6XF.glb       3,518.14 kB\r\ndist/assets/index-BjAYprhb.css             19.57 kB \u2502 gzip:   5.28 kB\r\ndist/assets/index-D3gSdlg_.js             706.40 kB \u2502 gzip: 181.71 kB\r\n\r\n\u001B[33m[plugin builtin:vite-reporter] \r\n(!) Some chunks are larger than 500 kB after minification. Consider:\r\n- Using dynamic import() to code-split the application\r\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\r\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001B[39m\r\n\u001B[32m\u2713 built in 522ms\u001B[39m\r\n",
+        "durationMs": 1688
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E highway-rush-3d@1.0.0 test\r\n\u003E node --test\r\n\r\n\u2714 uses the game surface dimensions for portrait viewports (2.3096ms)\r\n\u2714 keeps landscape viewports landscape for desktop layouts (0.4022ms)\r\n\u2139 tests 2\r\n\u2139 suites 0\r\n\u2139 pass 2\r\n\u2139 fail 0\r\n\u2139 cancelled 0\r\n\u2139 skipped 0\r\n\u2139 todo 0\r\n\u2139 duration_ms 173.1159\r\n",
+        "durationMs": 958,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "home-route-200",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\r\n\u003C!DOCTYPE html\u003E\r\n\u003Chtml lang=\u0022en\u0022\u003E\r\n\u003Chead\u003E\n  \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\r\n    \u003Cmeta charset=\u0022UTF-8\u0022\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0, viewport-fit=cover\u0022\u003E\r\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#101722\u0022\u003E\r\n    \u003Cmeta name=\u0022description\u0022 content=\u0022Take the wheel in Highway Rush 3D, a fast-paced endless highway driving game.\u0022\u003E\r\n\r\n    \u003Ctitle\u003EHighway Rush 3D\u003C/title\u003E\r\n\r\n    \u003Clink rel=\u0022stylesheet\u0022 href=\u0022/style.css\u0022\u003E\r\n    \u003Clink rel=\u0022manifest\u0022 href=\u0022/manifest.webmanifest\u0022\u003E\r\n    \u003Clink rel=\u0022icon\u0022 href=\u0022/icon.svg\u0022 type=\u0022image/svg\u002Bxml\u0022\u003E\r\n\u003C/head\u003E\r\n\r\n\u003Cbody\u003E\r\n\r\n    \u003Cdiv id=\u0022game-container\u0022\u003E\u003C/div\u003E\r\n    \u003Cdiv id=\u0022asset-loading\u0022 role=\u0022status\u0022 aria-live=\u0022polite\u0022 hidden\u003E\r\n        \u003Cspan id=\u0022asset-loading-label\u0022\u003ELOADING VEHICLES AND SCENERY\u003C/span\u003E\r\n        \u003Cprogress id=\u0022asset-loading-progress\u0022 max=\u0022100\u0022 value=\u00220\u0022\u003E\u003C/progress\u003E\r\n    \u003C/div\u003E\r\n    \u003Cdiv id=\u0022speed-lines\u0022 aria-hidden=\u0022true\u0022\u003E\u003C/div\u003E\r\n\r\n    \u003Cmain class=\u0022menu-layer\u0022\u003E\r\n        \u003Csection class=\u0022menu-screen main-menu is-visible\u0022 id=\u0022main-menu\u0022 aria-labelledby=\u0022game-title\u0022\u003E\r\n            \u003Cdiv class=\u0022menu-card title-card\u0022\u003E\r\n                \u003Cp class=\u0022eyebrow\u0022\u003ETHE OPEN ROAD IS YOURS\u003C/p\u003E\r\n                \u003Ch1 id=\u0022game-title\u0022\u003EHIGHWAY \u003Cspan\u003ERUSH\u003C/span\u003E \u003Csmall\u003E3D\u003C/small\u003E\u003C/h1\u003E\r\n                \u003Cp class=\u0022menu-copy\u0022\u003EFind your line. Own the highway.\u003C/p\u003E\r\n                \u003Cdiv class=\u0022menu-actions\u0022\u003E\r\n                    \u003Cbutton class=\u0022action-button primary-button\u0022 id=\u0022play-button\u0022\u003EPLAY\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-modes-button\u0022\u003EGAME MODES\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-garage-button\u0022\u003EGARAGE\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-shop-button\u0022\u003ECAR SHOP\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-customize-button\u0022\u003ECUSTOMIZE\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-missions-button\u0022\u003EMISSIONS\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-achievements-button\u0022\u003EACHIEVEMENTS\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button secondary-button\u0022 id=\u0022open-settings-button\u0022\u003ESETTINGS\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022action-button text-button\u0022 id=\u0022about-button\u0022\u003EABOUT\u003C/button\u003E\r\n                \u003C/div\u003E\r\n                \u003Cp class=\u0022menu-hint\u0022\u003EWASD / ARROWS DRIVE \u00B7 SPACE NITRO \u00B7 E TRUCK\u003C/p\u003E\r\n            \u003C/div\u003E\r\n        \u003C/section\u003E\r\n\r\n        \u003Csection class=\u0022menu-screen\u0022 id=\u0022modes-menu\u0022 aria-labelledby=\u0022modes-title\u0022 aria-hidden=\u0022true\u0022\u003E\r\n            \u003Cdiv class=\u0022menu-card\u0022\u003E\r\n                \u003Cp class=\u0022eyebrow\u0022\u003ECHOOSE YOUR CHALLENGE\u003C/p\u003E\r\n                \u003Ch2 id=\u0022modes-title\u0022\u003EGAME MODES\u003C/h2\u003E\r\n                \u003Cdiv class=\u0022mode-grid\u0022\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022endless\u0022\u003E\u003Cstrong\u003EEndless Highway\u003C/strong\u003E\u003Csmall\u003EDrive as far as you can.\u003C/small\u003E\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022traffic\u0022\u003E\u003Cstrong\u003ETraffic Racing\u003C/strong\u003E\u003Csmall\u003EScore by overtaking traffic.\u003C/small\u003E\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022time-trial\u0022\u003E\u003Cstrong\u003ETime Trial\u003C/strong\u003E\u003Csmall\u003EScore as much as possible in 60 seconds.\u003C/small\u003E\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022survival\u0022\u003E\u003Cstrong\u003ESurvival\u003C/strong\u003E\u003Csmall\u003EKeep moving and avoid every collision.\u003C/small\u003E\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022free-drive\u0022\u003E\u003Cstrong\u003EFree Drive\u003C/strong\u003E\u003Csmall\u003EExplore with no collisions or timer.\u003C/small\u003E\u003C/button\u003E\r\n                    \u003Cbutton class=\u0022mode-choice\u0022 data-mode=\u0022mission\u0022\u003E\u003Cstrong\u003EMission Run\u003C/strong\u003E\u003Csmall\u003EComplete the active driving mission.\u003C/small\u003E\u003C/button\u003E\r\n                \u003C/div\u003E\r\n                \u003Cbutton class=\u0022action-button secondary-button back-to-menu\u0022 type=\u0022button\u0022\u003EBACK\u003C/button\u003E\r\n            \u003C/div\u003E\r\n        \u003C/section\u003E\r\n\r\n        \u003Csection class=\u0022menu-screen\u0022 id=\u0022garage-menu\u0022 aria-labelledby=\u0022garage-title\u0022 aria-hidden=\u0022true\u0022\u003E\r\n            \u003Cdiv class=\u0022menu-card garage-c\n\u2026[truncated]",
+        "durationMs": 1638
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\Users\\Satyam Singh Lodhi\\Desktop\\New folder",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 796,
+          "Completed": true,
+          "ProcessesObserved": 3,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\Satyam Singh Lodhi\\Desktop\\New folder",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 13580,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\Satyam Singh Lodhi\\Desktop\\New folder",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 20612,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-route-200",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5173"
+        ],
+        "cwd": "C:\\Users\\Satyam Singh Lodhi\\Desktop\\New folder",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v24.21.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.19.0",
+        "cleanup": {
+          "RootProcessId": 11944,
+          "Completed": true,
+          "ProcessesObserved": 5,
+          "ProcessesTerminated": 5,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

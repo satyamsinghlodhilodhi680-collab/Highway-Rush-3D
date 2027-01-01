@@ -6,6 +6,7 @@ import trafficSedanUrl from './assets/cars/traffic-sedan.glb?url';
 import trafficSuvUrl from './assets/cars/traffic-suv.glb?url';
 import pineTreeUrl from './assets/trees/pine-tree.glb?url';
 import oakTreeUrl from './assets/trees/oak-tree.glb?url';
+import { getViewportSize } from './viewport.js';
 
 // ==========================================
 // 1. SCENE
@@ -15,6 +16,10 @@ const scene = new THREE.Scene();
 let sceneNeedsRender = true;
 scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 100, 350);
+const MOBILE_PIXEL_RATIO_LIMIT = 1.25;
+const compactViewportQuery = window.matchMedia('(max-width: 700px)');
+const coarsePointerQuery = window.matchMedia('(pointer: coarse)');
+const isMobilePerformanceMode = () => compactViewportQuery.matches || coarsePointerQuery.matches;
 const environmentColors = {
     day: new THREE.Color(0x88c4e8),
     night: new THREE.Color(0x111a2c),
@@ -26,31 +31,37 @@ const environmentColors = {
 // 2. CAMERA
 // ==========================================
 
+const gameContainer = document.getElementById('game-container');
+const initialPortrait = window.innerHeight > window.innerWidth;
+let viewportIsPortrait = initialPortrait;
 const camera = new THREE.PerspectiveCamera(
-    65,
+    initialPortrait ? 82 : 65,
     window.innerWidth / window.innerHeight,
     0.1,
     1000
 );
-camera.position.set(0, 5, 15);
+camera.position.set(0, initialPortrait ? 7.7 : 5, initialPortrait ? 20 : 15);
 
 // ==========================================
 // 3. RENDERER
 // ==========================================
 
 const renderer = new THREE.WebGLRenderer({
-    antialias: window.innerWidth > 700
+    antialias: !isMobilePerformanceMode() && window.innerWidth > 700
 });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(
+    window.devicePixelRatio || 1,
+    isMobilePerformanceMode() ? MOBILE_PIXEL_RATIO_LIMIT : 2
+));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 
-document.getElementById('game-container').appendChild(renderer.domElement);
+gameContainer.appendChild(renderer.domElement);
 
 // ==========================================
 // 4. LIGHTING
@@ -104,6 +115,7 @@ const road = new THREE.Mesh(
 
 road.receiveShadow = true;
 scene.add(road);
+const roadEdgeLines = [];
 
 // ==========================================
 // 7. ROAD MARKINGS
@@ -141,6 +153,7 @@ for (const x of [-5.7, 5.7]) {
 
     line.position.set(x, 0.13, 0);
     scene.add(line);
+    roadEdgeLines.push(line);
 }
 
 // ==========================================
@@ -335,6 +348,7 @@ function normalizeVehicleId(id) {
 function applyPaintToModel(model, vehicleId = progress.selectedCar) {
     const color = progress.paint[vehicleId] || '#d52f25';
     const finish = progress.paintFinish[vehicleId] || 'glossy';
+    const paintMaterials = [];
     model.traverse((object) => {
         if (!object.isMesh || !object.userData.paintable) return;
         object.material = Array.isArray(object.material)
@@ -342,11 +356,19 @@ function applyPaintToModel(model, vehicleId = progress.selectedCar) {
             : object.material.clone();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         materials.forEach((material) => {
+            paintMaterials.push(material);
             material.color.set(color);
             material.metalness = finish === 'matte' ? 0.08 : finish === 'metallic' ? 0.9 : finish === 'pearl' ? 0.78 : 0.62;
             material.roughness = finish === 'matte' ? 0.72 : finish === 'pearl' ? 0.18 : finish === 'metallic' ? 0.22 : 0.28;
         });
     });
+    model.userData.paintMaterials = paintMaterials;
+}
+
+function disposePaintMaterials(model) {
+    if (!model?.userData.paintMaterials) return;
+    model.userData.paintMaterials.forEach((material) => material.dispose());
+    delete model.userData.paintMaterials;
 }
 
 function createFallbackCar(color) {
@@ -411,7 +433,10 @@ function selectedVehicle() {
 
 function applySelectedVehicle() {
     const oldModel = car.getObjectByName('active-vehicle-model');
-    if (oldModel) car.remove(oldModel);
+    if (oldModel) {
+        car.remove(oldModel);
+        disposePaintMaterials(oldModel);
+    }
     const template = carModelTemplates[progress.selectedCar] || carModelTemplates.sport;
     const model = template ? template.clone(true) : createFallbackCar(0xd52f25);
     model.name = 'active-vehicle-model';
@@ -496,7 +521,10 @@ function updateGaragePreview() {
     if (!initializeGaragePreview()) return;
     const vehicle = selectedVehicle();
     const template = carModelTemplates[vehicle.id] || carModelTemplates.sport;
-    if (previewModel) previewScene.remove(previewModel);
+    if (previewModel) {
+        previewScene.remove(previewModel);
+        disposePaintMaterials(previewModel);
+    }
     previewModel = template ? template.clone(true) : createProceduralVehicle(vehicle);
     applyPaintToModel(previewModel, vehicle.id);
     previewModel.rotation.y = previewRotation;
@@ -883,6 +911,7 @@ truckLaunchRamp.visible = false;
 scene.add(truckLaunchRamp);
 
 const RAMPAGE_PARTICLE_COUNT = 24;
+const rampageParticleCapacity = isMobilePerformanceMode() ? 10 : RAMPAGE_PARTICLE_COUNT;
 const rampageParticleGeometry = new THREE.OctahedronGeometry(0.15, 0);
 const rampageParticleMaterial = new THREE.MeshBasicMaterial({
     color: 0xffffff,
@@ -893,12 +922,13 @@ const rampageParticleMaterial = new THREE.MeshBasicMaterial({
 const rampageImpactParticles = new THREE.InstancedMesh(
     rampageParticleGeometry,
     rampageParticleMaterial,
-    RAMPAGE_PARTICLE_COUNT
+    rampageParticleCapacity
 );
 rampageImpactParticles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 rampageImpactParticles.frustumCulled = false;
+rampageImpactParticles.visible = false;
 scene.add(rampageImpactParticles);
-const rampageParticlePool = Array.from({ length: RAMPAGE_PARTICLE_COUNT }, (_, index) => ({
+const rampageParticlePool = Array.from({ length: rampageParticleCapacity }, (_, index) => ({
     index,
     active: false,
     life: 0,
@@ -908,6 +938,7 @@ const rampageParticlePool = Array.from({ length: RAMPAGE_PARTICLE_COUNT }, (_, i
     rotation: new THREE.Vector3(),
     scale: 0
 }));
+let activeRampageParticleCount = 0;
 const rampageParticleTransform = new THREE.Object3D();
 const rampageParticleColor = new THREE.Color();
 for (const particle of rampageParticlePool) {
@@ -920,6 +951,7 @@ function createTruckParticleBatch(count, geometry, material, kind) {
     const mesh = new THREE.InstancedMesh(geometry, material, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
+    mesh.visible = false;
     scene.add(mesh);
     const particles = Array.from({ length: count }, (_, index) => ({
         index,
@@ -936,34 +968,56 @@ function createTruckParticleBatch(count, geometry, material, kind) {
         rampageParticleTransform.updateMatrix();
         mesh.setMatrixAt(particle.index, rampageParticleTransform.matrix);
     }
-    return { mesh, particles, kind };
+    return { mesh, particles, kind, activeCount: 0 };
 }
 
+const truckAshParticleGeometry = rampageParticleGeometry;
+const truckFireParticleGeometry = new THREE.TetrahedronGeometry(0.15, 0);
+const truckSmokeParticleGeometry = new THREE.SphereGeometry(0.22, 6, 5);
+const truckAshParticleMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false
+});
+const truckFireParticleMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+});
+const truckSmokeParticleMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false
+});
+const truckAshParticleCapacity = isMobilePerformanceMode() ? 32 : 96;
+const truckFireParticleCapacity = isMobilePerformanceMode() ? 18 : 48;
+const truckSmokeParticleCapacity = isMobilePerformanceMode() ? 10 : 28;
 const truckAshParticles = createTruckParticleBatch(
-    96,
-    new THREE.OctahedronGeometry(0.15, 0),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }),
+    truckAshParticleCapacity,
+    truckAshParticleGeometry,
+    truckAshParticleMaterial,
     'ash'
 );
 const truckFireParticles = createTruckParticleBatch(
-    48,
-    new THREE.TetrahedronGeometry(0.15, 0),
-    new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-    }),
+    truckFireParticleCapacity,
+    truckFireParticleGeometry,
+    truckFireParticleMaterial,
     'fire'
 );
 const truckSmokeParticles = createTruckParticleBatch(
-    28,
-    new THREE.SphereGeometry(0.22, 6, 5),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false }),
+    truckSmokeParticleCapacity,
+    truckSmokeParticleGeometry,
+    truckSmokeParticleMaterial,
     'smoke'
 );
 const truckAshEffectBatches = [truckAshParticles, truckFireParticles, truckSmokeParticles];
+const truckAshParticleColors = [0x393a3d, 0x66686c, 0xb5a99a, 0xe4c88e];
+const truckFireParticleColors = [0xff3b18, 0xff8a28, 0xffd166];
+const truckSmokeParticleColors = [0x42474d, 0x656a70, 0x85878a];
 const truckAshFlash = new THREE.PointLight(0xff7b32, 0, 34, 2);
 truckAshFlash.castShadow = false;
 scene.add(truckAshFlash);
@@ -1036,6 +1090,7 @@ function createTrees() {
             if (!object.isMesh) return;
             const instances = new THREE.InstancedMesh(object.geometry, object.material, placements.length);
             const meshLocalMatrix = object.matrixWorld.clone();
+            const instancePlacements = placements.map(({ x, z }) => ({ x, z }));
             for (let index = 0; index < placements.length; index += 1) {
                 const placement = placements[index];
                 treePlacementMatrix.makeTranslation(placement.x, 0, placement.z);
@@ -1044,26 +1099,43 @@ function createTrees() {
             }
             instances.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
             instances.instanceMatrix.needsUpdate = true;
-            instances.frustumCulled = false;
+            instances.computeBoundingSphere();
+            instances.frustumCulled = true;
             instances.castShadow = false;
             instances.receiveShadow = false;
             scene.add(instances);
-            treeRenderBatches.push({ instances, meshLocalMatrix, placements });
+            treeRenderBatches.push({ instances, meshLocalMatrix, placements: instancePlacements });
         });
     });
     roadsideTrees.push(...treePlacements);
     treesCreated = true;
 }
 
-function updateTreeInstances() {
+function updateTreeInstances(movement) {
     for (const batch of treeRenderBatches) {
+        batch.instances.position.z += movement;
+        let changed = false;
         for (let index = 0; index < batch.placements.length; index += 1) {
             const placement = batch.placements[index];
+            if (placement.z + batch.instances.position.z <= 270) continue;
+            placement.z -= 520;
             treePlacementMatrix.makeTranslation(placement.x, 0, placement.z);
             treeInstanceMatrix.multiplyMatrices(treePlacementMatrix, batch.meshLocalMatrix);
             batch.instances.setMatrixAt(index, treeInstanceMatrix);
+            changed = true;
         }
-        batch.instances.instanceMatrix.needsUpdate = true;
+        if (batch.instances.position.z >= 520) {
+            batch.instances.position.z -= 520;
+            for (let index = 0; index < batch.placements.length; index += 1) {
+                const placement = batch.placements[index];
+                placement.z += 520;
+                treePlacementMatrix.makeTranslation(placement.x, 0, placement.z);
+                treeInstanceMatrix.multiplyMatrices(treePlacementMatrix, batch.meshLocalMatrix);
+                batch.instances.setMatrixAt(index, treeInstanceMatrix);
+            }
+            changed = true;
+        }
+        if (changed) batch.instances.instanceMatrix.needsUpdate = true;
     }
 }
 
@@ -1637,10 +1709,14 @@ function updatePerformanceMonitor(now) {
     if (performanceMonitor && now - lastPerformanceUpdate >= 500) {
         lastPerformanceUpdate = now;
         const heap = performance.memory?.usedJSHeapSize;
+        let visibleTrafficCount = 0;
+        for (const traffic of trafficCars) {
+            if (traffic.group.visible) visibleTrafficCount += 1;
+        }
         performanceMonitor.textContent = [
             `FPS ${fps} · ${frameTimeAverageMs.toFixed(1)} ms`,
             `Update ${frameUpdateTimeMs.toFixed(1)} · Render ${frameRenderTimeMs.toFixed(1)} ms`,
-            `Traffic ${trafficCars.filter((traffic) => traffic.group.visible).length} · Scenery ${roadsideTrees.length + roadsideProps.length}`,
+            `Traffic ${visibleTrafficCount} · Scenery ${roadsideTrees.length + roadsideProps.length}`,
             `Draw calls ${renderer.info.render.calls}`,
             `GPU objects ${renderer.info.memory.geometries} geo / ${renderer.info.memory.textures} tex`,
             heap ? `JS heap ${(heap / 1048576).toFixed(1)} MB` : 'JS heap unavailable'
@@ -1968,21 +2044,32 @@ function updateHUD(force = true) {
         fpsHudElement.style.display = settings.showFps ? 'inline-flex' : 'none';
     }
     if (objectiveHudElement) {
-        const activeMission = missionDefinitions.find((mission) => !progress.completedMissions.includes(mission.id));
-        const missionValue = activeMission
-            ? (runStats[activeMission.metric] ?? distanceTravelled)
-            : 0;
-        const objectives = {
-            endless: 'OBJECTIVE · DRIVE AS FAR AS YOU CAN',
-            traffic: `OBJECTIVE · OVERTAKES ${runStats.overtakes}`,
-            'time-trial': `OBJECTIVE · SCORE BEFORE TIME RUNS OUT`,
-            survival: 'OBJECTIVE · AVOID ALL COLLISIONS',
-            'free-drive': 'FREE DRIVE · EXPLORE AT YOUR OWN PACE',
-            mission: activeMission
-                ? `MISSION · ${activeMission.title.toUpperCase()} · ${Math.min(missionValue, activeMission.target)} / ${activeMission.target}`
-                : 'ALL MISSIONS COMPLETE · KEEP DRIVING'
-        };
-        objectiveHudElement.textContent = objectives[currentMode];
+        if (currentMode === 'endless') {
+            objectiveHudElement.textContent = 'OBJECTIVE · DRIVE AS FAR AS YOU CAN';
+        } else if (currentMode === 'traffic') {
+            objectiveHudElement.textContent = `OBJECTIVE · OVERTAKES ${runStats.overtakes}`;
+        } else if (currentMode === 'time-trial') {
+            objectiveHudElement.textContent = 'OBJECTIVE · SCORE BEFORE TIME RUNS OUT';
+        } else if (currentMode === 'survival') {
+            objectiveHudElement.textContent = 'OBJECTIVE · AVOID ALL COLLISIONS';
+        } else if (currentMode === 'free-drive') {
+            objectiveHudElement.textContent = 'FREE DRIVE · EXPLORE AT YOUR OWN PACE';
+        } else {
+            let activeMission = null;
+            for (const mission of missionDefinitions) {
+                if (!progress.completedMissions.includes(mission.id)) {
+                    activeMission = mission;
+                    break;
+                }
+            }
+            if (!activeMission) {
+                objectiveHudElement.textContent = 'ALL MISSIONS COMPLETE · KEEP DRIVING';
+            } else {
+                const missionValue = runStats[activeMission.metric] ?? distanceTravelled;
+                objectiveHudElement.textContent =
+                    `MISSION · ${activeMission.title.toUpperCase()} · ${Math.min(missionValue, activeMission.target)} / ${activeMission.target}`;
+            }
+        }
     }
     document.body.classList.toggle('nitro-active', nitroActive);
 
@@ -2373,8 +2460,15 @@ function applyGraphicsSettings() {
         ultra: { pixelRatio: 1.8, shadows: true, shadowMapSize: 1536 }
     }[settings.graphics];
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, graphics.pixelRatio * adaptivePixelScale));
-    renderer.shadowMap.enabled = graphics.shadows;
+    const mobilePerformanceMode = isMobilePerformanceMode();
+    const pixelRatioLimit = mobilePerformanceMode ? MOBILE_PIXEL_RATIO_LIMIT : Infinity;
+    renderer.setPixelRatio(Math.min(
+        window.devicePixelRatio || 1,
+        graphics.pixelRatio * adaptivePixelScale,
+        pixelRatioLimit
+    ));
+    renderer.shadowMap.enabled = graphics.shadows && !mobilePerformanceMode;
+    sunlight.castShadow = graphics.shadows && !mobilePerformanceMode;
     if (sunlight.shadow.mapSize.width !== graphics.shadowMapSize) {
         sunlight.shadow.map?.dispose();
         sunlight.shadow.map = null;
@@ -2386,7 +2480,7 @@ function applyGraphicsSettings() {
 
 function applyControlMode() {
 
-    const portraitButtons = window.innerWidth <= 700 && window.innerHeight > window.innerWidth;
+    const portraitButtons = gameContainer.clientWidth <= 700 && viewportIsPortrait;
     steeringWheel.style.display = settings.steering === 'wheel' && !portraitButtons
         ? 'block'
         : 'none';
@@ -3344,7 +3438,7 @@ function updateTraffic(delta) {
 
     if (!trafficReady) return;
 
-    trafficCars.forEach((traffic) => {
+    for (const traffic of trafficCars) {
         if (traffic.isFlying) {
             const group = traffic.group;
             traffic.flightTime += delta;
@@ -3359,7 +3453,7 @@ function updateTraffic(delta) {
             } else if (traffic.flightTime > 3 || group.position.z < -360 || group.position.z > 60) {
                 recycleFlyingTraffic(traffic);
             }
-            return;
+            continue;
         }
 
         // Player world speed minus traffic world speed.
@@ -3375,16 +3469,27 @@ function updateTraffic(delta) {
         traffic.group.position.x = THREE.MathUtils.damp(traffic.group.position.x, traffic.targetLane, 0.8, delta);
         traffic.laneTimer -= delta;
         if (traffic.laneTimer <= 0 && traffic.group.position.z < -35) {
-            const currentLane = trafficLanes.reduce((best, lane) =>
-                Math.abs(lane - traffic.group.position.x) < Math.abs(best - traffic.group.position.x) ? lane : best,
-            trafficLanes[0]);
-            const candidates = trafficLanes.filter((lane) => lane !== currentLane);
-            const targetLane = candidates[Math.floor(Math.random() * candidates.length)];
-            const blocked = trafficCars.some((other) =>
-                other !== traffic &&
-                Math.abs(other.group.position.z - traffic.group.position.z) < 14 &&
-                Math.abs(other.group.position.x - targetLane) < 1
-            );
+            let currentLane = trafficLanes[0];
+            for (let laneIndex = 1; laneIndex < trafficLanes.length; laneIndex += 1) {
+                const lane = trafficLanes[laneIndex];
+                if (Math.abs(lane - traffic.group.position.x) < Math.abs(currentLane - traffic.group.position.x)) {
+                    currentLane = lane;
+                }
+            }
+            const currentLaneIndex = trafficLanes.indexOf(currentLane);
+            const targetLane = trafficLanes[
+                (currentLaneIndex + 1 + Math.floor(Math.random() * (trafficLanes.length - 1)))
+                    % trafficLanes.length
+            ];
+            let blocked = false;
+            for (const other of trafficCars) {
+                if (other !== traffic
+                    && Math.abs(other.group.position.z - traffic.group.position.z) < 14
+                    && Math.abs(other.group.position.x - targetLane) < 1) {
+                    blocked = true;
+                    break;
+                }
+            }
             if (!blocked) traffic.targetLane = targetLane;
             traffic.laneTimer = 8 + Math.random() * 10;
         }
@@ -3448,7 +3553,7 @@ function updateTraffic(delta) {
 
         }
 
-    });
+    }
 
 }
 
@@ -3464,32 +3569,36 @@ function updateEnvironment() {
     scene.fog.color.copy(environmentColors.current);
     sunlight.intensity = 0.25 + daylight * 2.25;
     ambientLight.intensity = 0.35 + daylight * 0.85;
-    headlights.forEach((headlight) => {
+    for (const headlight of headlights) {
         headlight.intensity = nightAmount * 18;
-    });
+    }
 }
 
 let exhaustVisualsActive = false;
+let exhaustFlickerElapsed = 0;
 
 function updateExhaustEffects(delta) {
     const boosted = nitroActive && speed > 35;
-    exhaustEffects.children.forEach((flame) => {
-        flame.visible = boosted;
+    exhaustFlickerElapsed += delta;
+    if (boosted !== exhaustVisualsActive || (boosted && exhaustFlickerElapsed >= 0.08)) {
+        exhaustEffects.children.forEach((flame) => {
+            flame.visible = boosted;
+            if (boosted) flame.scale.setScalar(0.8 + Math.random() * 0.45);
+        });
         if (boosted) {
-            flame.scale.setScalar(0.8 + Math.random() * 0.45);
-            flame.material.color.setHSL(0.52 + Math.random() * 0.07, 1, 0.58);
+            exhaustFlickerElapsed %= 0.08;
         }
-    });
+    }
     const braking = Boolean(keys.s || keys.arrowdown);
     if (braking !== brakeLightsActive) {
-        activeBrakeMaterials.forEach((material) => {
+        for (const material of activeBrakeMaterials) {
             material.emissiveIntensity = braking ? 2 : 0.4;
-        });
+        }
         brakeLightsActive = braking;
     }
-    activeWheelMeshes.forEach((wheel) => {
+    for (const wheel of activeWheelMeshes) {
         wheel.rotation.x += speed * delta * 0.0048;
-    });
+    }
     if (boosted !== exhaustVisualsActive) {
         document.body.classList.toggle('turbo-visuals', boosted);
         exhaustVisualsActive = boosted;
@@ -3557,6 +3666,8 @@ function emitRampageImpact(x, y, z, particleCount = 12) {
     for (const particle of rampageParticlePool) {
         if (particle.active || emitted >= particleCount) continue;
         particle.active = true;
+        activeRampageParticleCount += 1;
+        rampageImpactParticles.visible = true;
         particle.position.set(x, y, z);
         particle.velocity.set(
             (Math.random() - 0.5) * 12,
@@ -3583,12 +3694,14 @@ function emitRampageImpact(x, y, z, particleCount = 12) {
 }
 
 function updateRampageParticles(delta) {
+    if (activeRampageParticleCount === 0) return;
     let changed = false;
     for (const particle of rampageParticlePool) {
         if (!particle.active) continue;
         particle.life -= delta;
         if (particle.life <= 0) {
             particle.active = false;
+            activeRampageParticleCount -= 1;
             rampageParticleTransform.position.set(0, 0, 0);
             rampageParticleTransform.scale.setScalar(0);
         } else {
@@ -3610,9 +3723,12 @@ function updateRampageParticles(delta) {
         changed = true;
     }
     if (changed) rampageImpactParticles.instanceMatrix.needsUpdate = true;
+    if (activeRampageParticleCount === 0) rampageImpactParticles.visible = false;
 }
 
 function clearRampageParticles() {
+    activeRampageParticleCount = 0;
+    rampageImpactParticles.visible = false;
     for (const particle of rampageParticlePool) {
         particle.active = false;
         rampageParticleTransform.position.set(0, 0, 0);
@@ -3629,6 +3745,8 @@ function emitTruckAshBurst(x, y, z) {
         for (const particle of batch.particles) {
             if (particle.active) continue;
             particle.active = true;
+            batch.activeCount += 1;
+            batch.mesh.visible = true;
             particle.position.set(
                 x + (Math.random() - 0.5) * 4.2,
                 y + Math.random() * 3.5,
@@ -3653,13 +3771,10 @@ function emitTruckAshBurst(x, y, z) {
             particle.scale = batch.kind === 'smoke'
                 ? 0.8 + Math.random() * 1.2
                 : 0.45 + Math.random() * 1.1;
-            if (batch.kind === 'ash') {
-                rampageParticleColor.setHex([0x393a3d, 0x66686c, 0xb5a99a, 0xe4c88e][Math.floor(Math.random() * 4)]);
-            } else if (batch.kind === 'fire') {
-                rampageParticleColor.setHex([0xff3b18, 0xff8a28, 0xffd166][Math.floor(Math.random() * 3)]);
-            } else {
-                rampageParticleColor.setHex([0x42474d, 0x656a70, 0x85878a][Math.floor(Math.random() * 3)]);
-            }
+            const colors = batch.kind === 'ash'
+                ? truckAshParticleColors
+                : batch.kind === 'fire' ? truckFireParticleColors : truckSmokeParticleColors;
+            rampageParticleColor.setHex(colors[Math.floor(Math.random() * colors.length)]);
             batch.mesh.setColorAt(particle.index, rampageParticleColor);
             emitted = true;
         }
@@ -3671,12 +3786,14 @@ function emitTruckAshBurst(x, y, z) {
 
 function updateTruckAshParticles(delta) {
     for (const batch of truckAshEffectBatches) {
+        if (batch.activeCount === 0) continue;
         let changed = false;
         for (const particle of batch.particles) {
             if (!particle.active) continue;
             particle.life -= delta;
             if (particle.life <= 0) {
                 particle.active = false;
+                batch.activeCount -= 1;
                 rampageParticleTransform.position.set(0, 0, 0);
                 rampageParticleTransform.scale.setScalar(0);
             } else {
@@ -3704,11 +3821,14 @@ function updateTruckAshParticles(delta) {
             changed = true;
         }
         if (changed) batch.mesh.instanceMatrix.needsUpdate = true;
+        if (batch.activeCount === 0) batch.mesh.visible = false;
     }
 }
 
 function clearTruckAshParticles() {
     for (const batch of truckAshEffectBatches) {
+        batch.activeCount = 0;
+        batch.mesh.visible = false;
         for (const particle of batch.particles) {
             particle.active = false;
             rampageParticleTransform.position.set(0, 0, 0);
@@ -3763,9 +3883,12 @@ function checkTruckRampageCollisions() {
     }
 }
 
-function updateTruckWarning() {
+function updateTruckWarning(delta) {
     const warning = truckWarningElement;
     const arrow = truckWarningArrowElement;
+    truckWarningUpdateElapsed += delta;
+    if (!warning.hidden && truckWarningUpdateElapsed < 0.08) return;
+    truckWarningUpdateElapsed = 0;
     if (gameState !== 'playing' || (truckState !== 'approaching' && truckState !== 'available')) {
         warning.hidden = true;
         return;
@@ -3864,16 +3987,29 @@ function updateTruckHud(delta) {
 // ==========================================
 
 const truckWarningProjection = new THREE.Vector3();
+let truckWarningUpdateElapsed = 0;
 let previousTime = performance.now();
 let nitroWasActive = false;
 let environmentUpdateElapsed = 0;
+let animationLoopStarted = false;
+let animationFrameId = null;
+let lastSteeringWheelAngle = null;
+let lastCameraFov = camera.fov;
+
+function scheduleAnimationFrame() {
+    if (animationLoopStarted && animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(animate);
+    }
+}
 
 function animate() {
 
-    requestAnimationFrame(animate);
+    animationFrameId = null;
+    if (!animationLoopStarted) return;
+    scheduleAnimationFrame();
 
     const currentTime = performance.now();
-    const frameTimeMs = Math.max(0, currentTime - previousTime);
+    const frameTimeMs = Math.min(50, Math.max(0, currentTime - previousTime));
     const delta = Math.min(frameTimeMs / 1000, 0.05);
     previousTime = currentTime;
     frameCount += 1;
@@ -4007,8 +4143,11 @@ function animate() {
 
         // Steering wheel visual rotation
 
-        steeringWheel.style.transform =
-            `rotate(${steering * 140}deg)`;
+        const steeringWheelAngle = Math.round(steering * 140);
+        if (steeringWheelAngle !== lastSteeringWheelAngle) {
+            steeringWheel.style.transform = `rotate(${steeringWheelAngle}deg)`;
+            lastSteeringWheelAngle = steeringWheelAngle;
+        }
 
         const movement = speed * delta * 0.15;
         if (truckState === 'hidden' && score >= nextTruckScore) {
@@ -4076,7 +4215,7 @@ function animate() {
             || truckState === 'playerDetaching'
             || truckState === 'departing') {
             const truckWheelMovement = truckSpeed * delta * 0.15 / 0.65;
-            truckWheels.forEach((wheel) => { wheel.rotation.x += truckWheelMovement; });
+            for (const wheel of truckWheels) wheel.rotation.x += truckWheelMovement;
         }
 
         if (truckState === 'boarding') {
@@ -4191,7 +4330,7 @@ function animate() {
             truck.rotation.z = Math.sin(truckFlightElapsed * 3) * 0.16;
             truckLaunchShake = Math.max(truckLaunchShake, 0.8);
             const flightWheelMovement = truckSpeed * flightDelta * 0.15 / 0.65;
-            truckWheels.forEach((wheel) => { wheel.rotation.x += flightWheelMovement; });
+            for (const wheel of truckWheels) wheel.rotation.x += flightWheelMovement;
             if (truckFlightElapsed >= 2.25 || truck.position.y < -1) {
                 beginTruckAshDisintegration();
             }
@@ -4252,23 +4391,19 @@ function animate() {
         }
         updateTruckHud(delta);
 
-        laneMarkMeshes.forEach((marks) => {
+        for (const marks of laneMarkMeshes) {
             marks.position.z += movement;
             if (marks.position.z > 6) marks.position.z -= 12;
-        });
+        }
 
         // TREE MOVEMENT
 
-        roadsideTrees.forEach((tree) => {
-            tree.z += movement;
-            if (tree.z > 270) tree.z -= 520;
-        });
-        if (movement !== 0 && treeRenderBatches.length) updateTreeInstances();
+        if (movement !== 0 && treeRenderBatches.length) updateTreeInstances(movement);
 
-        roadsideProps.forEach((prop) => {
+        for (const prop of roadsideProps) {
             prop.position.z += movement;
             if (prop.position.z > 270) prop.position.z -= 520;
-        });
+        }
 
         // TRAFFIC MOVEMENT
 
@@ -4346,8 +4481,8 @@ function animate() {
             car.position.x,
             Math.min(1, 4 * settings.cameraSensitivity * delta)
         );
-        const portrait = window.innerHeight > window.innerWidth;
-        const baseFov = portrait ? 78 : 64;
+        const portrait = viewportIsPortrait;
+        const baseFov = portrait ? 82 : 64;
         const highSpeedShake = Math.max(0, speed - 180) / 40 * 0.045
             + (nitroActive ? 0.035 : 0)
             + truckLandingFeedback * 0.16
@@ -4355,20 +4490,20 @@ function animate() {
             + truckLaunchShake * 0.18;
         truckImpactShake = Math.max(0, truckImpactShake - delta * 3.5);
         truckLaunchShake = Math.max(0, truckLaunchShake - delta * 0.7);
-        camera.position.y = (portrait ? 7.4 : 5) + Math.max(0, car.position.y) * 0.32;
+        camera.position.y = (portrait ? 7.7 : 5) + Math.max(0, car.position.y) * 0.32;
         camera.position.z = THREE.MathUtils.lerp(
             camera.position.z,
-            car.position.z + (portrait ? 19 : 10),
+            car.position.z + (portrait ? 20 : 10),
             Math.min(1, 7 * delta)
         );
         camera.position.y += Math.sin(currentTime * 0.035) * highSpeedShake;
         camera.position.x += Math.sin(currentTime * 0.05) * highSpeedShake;
-        camera.fov = THREE.MathUtils.lerp(
-            camera.fov,
-            baseFov + (nitroActive ? 9 : 0) + truckLaunchShake * 5,
-            4 * delta
-        );
-        camera.updateProjectionMatrix();
+        const targetFov = baseFov + (nitroActive ? 9 : 0) + truckLaunchShake * 5;
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 4 * delta);
+        if (Math.abs(camera.fov - lastCameraFov) > 0.02) {
+            camera.updateProjectionMatrix();
+            lastCameraFov = camera.fov;
+        }
         camera.lookAt(
             car.position.x,
             (portrait ? 1.25 : 1) + Math.min(car.position.y * 0.55, 1.1),
@@ -4379,7 +4514,7 @@ function animate() {
         renderer.render(scene, camera);
         frameRenderTimeMs = performance.now() - renderStart;
         sceneNeedsRender = false;
-        updateTruckWarning();
+        updateTruckWarning(delta);
     } else {
         frameUpdateTimeMs = performance.now() - frameUpdateStart;
         frameRenderTimeMs = 0;
@@ -4405,9 +4540,14 @@ function animate() {
 // ==========================================
 
 function resizeGame() {
-    const width = window.visualViewport?.width || window.innerWidth;
-    const height = window.visualViewport?.height || window.innerHeight;
-    document.body.classList.toggle('is-portrait', height > width);
+    const viewport = getViewportSize(gameContainer);
+    const { width, height, isPortrait } = viewport;
+    viewportIsPortrait = isPortrait;
+    document.body.classList.toggle('is-portrait', isPortrait);
+    road.scale.x = isPortrait ? 1.08 : 1;
+    for (let index = 0; index < roadEdgeLines.length; index += 1) {
+        roadEdgeLines[index].position.x = (index === 0 ? -5.7 : 5.7) * road.scale.x;
+    }
     applyControlMode();
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
@@ -4459,7 +4599,10 @@ applyGraphicsSettings();
 applyControlMode();
 setGameState('main-menu');
 updateHUD();
-animate();
+if (!animationLoopStarted) {
+    animationLoopStarted = true;
+    scheduleAnimationFrame();
+}
 if ('serviceWorker' in navigator && window.isSecureContext) {
     navigator.serviceWorker.register('/sw.js')
         .catch((error) => console.warn('Offline support could not be enabled:', error));
