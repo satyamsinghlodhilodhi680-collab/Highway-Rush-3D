@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#101722">
+    <meta name="description" content="Take the wheel in Highway Rush 3D, a fast-paced endless highway driving game.">
+
+    <title>Highway Rush 3D</title>
+
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="/assets/index-xTOoSRcQ.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-C0TWn7Zl.css">
+</head>
+
+<body>
+
+    <div id="game-container"></div>
+    <div id="asset-loading" role="status" aria-live="polite" hidden>
+        <span id="asset-loading-label">LOADING VEHICLES AND SCENERY</span>
+        <progress id="asset-loading-progress" max="100" value="0"></progress>
+    </div>
+    <div id="speed-lines" aria-hidden="true"></div>
+
+    <main class="menu-layer">
+        <section class="menu-screen main-menu is-visible" id="main-menu" aria-labelledby="game-title">
+            <div class="menu-card title-card">
+                <p class="eyebrow">THE OPEN ROAD IS YOURS</p>
+                <h1 id="game-title">HIGHWAY <span>RUSH</span> <small>3D</small></h1>
+                <p class="menu-copy">Find your line. Own the highway.</p>
+                <div class="menu-actions">
+                    <button class="action-button primary-button" id="play-button">PLAY</button>
+                    <button class="action-button secondary-button" id="open-modes-button">GAME MODES</button>
+                    <button class="action-button secondary-button" id="open-garage-button">GARAGE</button>
+                    <button class="action-button secondary-button" id="open-shop-button">CAR SHOP</button>
+                    <button class="action-button secondary-button" id="open-customize-button">CUSTOMIZE</button>
+                    <button class="action-button secondary-button" id="open-missions-button">MISSIONS</button>
+                    <button class="action-button secondary-button" id="open-achievements-button">ACHIEVEMENTS</button>
+                    <button class="action-button secondary-button" id="open-settings-button">SETTINGS</button>
+                    <button class="action-button text-button" id="about-button">ABOUT</button>
+                </div>
+                <p class="menu-hint">WASD / ARROWS DRIVE · SPACE NITRO · E TRUCK</p>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="modes-menu" aria-labelledby="modes-title" aria-hidden="true">
+            <div class="menu-card">
+                <p class="eyebrow">CHOOSE YOUR CHALLENGE</p>
+                <h2 id="modes-title">GAME MODES</h2>
+                <div class="mode-grid">
+                    <button class="mode-choice" data-mode="endless"><strong>Endless Highway</strong><small>Drive as far as you can.</small></button>
+                    <button class="mode-choice" data-mode="traffic"><strong>Traffic Racing</strong><small>Score by overtaking traffic.</small></button>
+                    <button class="mode-choice" data-mode="time-trial"><strong>Time Trial</strong><small>Score as much as possible in 60 seconds.</small></button>
+                    <button class="mode-choice" data-mode="survival"><strong>Survival</strong><small>Keep moving and avoid every collision.</small></button>
+                    <button class="mode-choice" data-mode="free-drive"><strong>Free Drive</strong><small>Explore with no collisions or timer.</small></button>
+                    <button class="mode-choice" data-mode="mission"><strong>Mission Run</strong><small>Complete the active driving mission.</small></button>
+                </div>
+                <button class="action-button secondary-button back-to-menu" type="button">BACK</button>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="garage-menu" aria-labelledby="garage-title" aria-hidden="true">
+            <div class="menu-card garage-card">
+                <p class="eyebrow">YOUR COLLECTION</p>
+                <h2 id="garage-title">GARAGE <span class="garage-coins">🪙 0</span></h2>
+                <div id="garage-preview" class="garage-preview" aria-label="Rotating 3D vehicle preview"></div>
+                <div id="selected-vehicle-specs" class="selected-vehicle-specs"></div>
+                <section class="paint-panel" aria-labelledby="paint-title">
+                    <h3 id="paint-title">BODY PAINT</h3>
+                    <div id="paint-swatches" class="paint-swatches"></div>
+                    <label class="custom-paint">CUSTOM COLOUR <input id="custom-paint-input" type="color" value="#d52f25"></label>
+                    <label class="paint-finish">FINISH
+                        <select id="paint-finish-select">
+                            <option value="glossy">Glossy</option>
+                            <option value="metallic">Metallic</option>
+                            <option value="matte">Matte</option>
+                            <option value="pearl">Pearl</option>
+                        </select>
+                    </label>
+                </section>
+                <p class="garage-message" id="garage-message" role="status" aria-live="polite"></p>
+                <div id="garage-vehicles" class="garage-vehicles"></div>
+                <div class="upgrade-panel">
+                    <h3>PERFORMANCE UPGRADES</h3>
+                    <div id="garage-upgrades"></div>
+                </div>
+                <button class="action-button secondary-button back-to-menu" type="button">BACK</button>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="missions-menu" aria-labelledby="missions-title" aria-hidden="true">
+            <div class="menu-card">
+                <p class="eyebrow">DRIVE WITH PURPOSE</p>
+                <h2 id="missions-title">MISSIONS & RECORDS</h2>
+                <div id="mission-list" class="mission-list"></div>
+                <p class="record-line">BEST SCORE <strong id="menu-best-score">0</strong> · LIFETIME DISTANCE <strong id="lifetime-distance">0 km</strong></p>
+                <p class="achievement-line" id="achievement-line">ACHIEVEMENTS · 0 / 4</p>
+                <button class="action-button secondary-button back-to-menu" type="button">BACK</button>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="achievements-menu" aria-labelledby="achievements-title" aria-hidden="true">
+            <div class="menu-card">
+                <p class="eyebrow">YOUR TRACK RECORD</p>
+                <h2 id="achievements-title">ACHIEVEMENTS</h2>
+                <div id="achievement-list" class="mission-list"></div>
+                <button class="action-button secondary-button back-to-menu" type="button">BACK</button>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="about-menu" aria-labelledby="about-title" aria-hidden="true">
+            <div class="menu-card">
+                <p class="eyebrow">BUILT FOR THE OPEN ROAD</p>
+                <h2 id="about-title">ABOUT HIGHWAY RUSH</h2>
+                <p class="menu-copy">An original browser-based highway driving game, powered by Three.js and locally stored progress. Drive, overtake, boost, and ride a moving flatbed on a continuous road.</p>
+                <p class="menu-copy">Controls: WASD / Arrow keys to drive · Space for nitro · E to board or leave a nearby truck · Escape to pause.</p>
+                <button class="action-button secondary-button back-to-menu" type="button">BACK</button>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="settings-menu" aria-labelledby="settings-title" aria-hidden="true">
+            <div class="menu-card settings-card">
+                <p class="eyebrow">MAKE IT YOURS</p>
+                <h2 id="settings-title">SETTINGS</h2>
+
+                <label class="setting-row" for="graphics-setting">
+                    <span><strong>Graphics</strong><small>Visual quality and shadow detail</small></span>
+                    <select id="graphics-setting">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="ultra">Ultra</option>
+                    </select>
+                </label>
+
+                <label class="setting-row" for="steering-setting">
+                    <span><strong>Steering control</strong><small>Choose how to guide your car</small></span>
+                    <select id="steering-setting">
+                        <option value="wheel">Steering Wheel</option>
+                        <option value="buttons">Left and Right Buttons</option>
+                        <option value="tilt">Mobile Tilt + pedals</option>
+                        <option value="two-button">Race and Brake + tilt</option>
+                    </select>
+                </label>
+
+                <label class="setting-row sensitivity-row" for="camera-sensitivity">
+                    <span><strong>Camera sensitivity</strong><small>Follow camera response</small></span>
+                    <input id="camera-sensitivity" type="range" min="0.6" max="1.6" step="0.1" value="1">
+                </label>
+
+                <label class="setting-row sensitivity-row" for="steering-sensitivity">
+                    <span><strong>Steering sensitivity</strong><small>Road response</small></span>
+                    <input id="steering-sensitivity" type="range" min="0.6" max="1.6" step="0.1" value="1">
+                </label>
+
+                <p class="control-mode-description" id="control-mode-description"></p>
+                <div class="tilt-settings" id="tilt-settings" hidden>
+                    <label class="setting-row sensitivity-row" for="tilt-sensitivity">
+                        <span><strong>Tilt sensitivity</strong><small id="tilt-sensitivity-value">100%</small></span>
+                        <input id="tilt-sensitivity" type="range" min="0.5" max="2" step="0.1" value="1">
+                    </label>
+                    <button class="action-button secondary-button calibration-button" id="calibrate-tilt-button" type="button">CALIBRATE TILT</button>
+                </div>
+
+                <label class="setting-row toggle-row" for="sound-setting">
+                    <span><strong>Sound</strong><small>Sound effects preference</small></span>
+                    <input id="sound-setting" type="checkbox">
+                    <span class="toggle-indicator" aria-hidden="true"></span>
+                </label>
+
+                <label class="setting-row toggle-row" for="music-setting">
+                    <span><strong>Music</strong><small>Music preference</small></span>
+                    <input id="music-setting" type="checkbox">
+                    <span class="toggle-indicator" aria-hidden="true"></span>
+                </label>
+
+                <label class="setting-row toggle-row" for="fps-setting">
+                    <span><strong>FPS counter</strong><small>Show a lightweight performance readout</small></span>
+                    <input id="fps-setting" type="checkbox">
+                    <span class="toggle-indicator" aria-hidden="true"></span>
+                </label>
+
+                <p class="settings-status" id="settings-status" role="status" aria-live="polite"></p>
+                <div class="settings-utility-actions">
+                    <button class="action-button secondary-button" id="fullscreen-button" type="button">FULLSCREEN</button>
+                    <button class="action-button secondary-button" id="reset-progress-button" type="button">RESET PROGRESS</button>
+                </div>
+                <div class="menu-actions">
+                    <button class="action-button primary-button" id="save-settings-button">SAVE SETTINGS</button>
+                    <button class="action-button secondary-button" id="settings-back-button">BACK</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="menu-screen" id="pause-menu" aria-labelledby="pause-title" aria-hidden="true">
+            <div class="menu-card pause-card">
+                <p class="eyebrow">TAKE A BREATHER</p>
+                <h2 id="pause-title">PAUSED</h2>
+                <div class="menu-actions vertical-actions">
+                    <button class="action-button primary-button" id="resume-button">RESUME</button>
+                    <button class="action-button secondary-button" id="pause-restart-button">RESTART</button>
+                    <button class="action-button secondary-button" id="pause-settings-button">SETTINGS</button>
+                    <button class="action-button text-button" id="main-menu-button">MAIN MENU</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Game HUD -->
+    <div class="hud">
+
+        <div class="top-bar">
+            <div class="logo">HIGHWAY <span>RUSH</span></div>
+
+            <div class="score-box">
+                SCORE: <span id="score">0</span>
+                <span class="hud-stat" id="credits-stat">CREDITS <strong id="credits">0</strong></span>
+                <span class="hud-stat">DIST <strong id="distance">0.0 km</strong></span>
+                <span class="hud-stat" id="mode-display">ENDLESS HIGHWAY</span>
+                <span class="hud-stat fps-display" id="fps-display">FPS --</span>
+            </div>
+            <button class="pause-button" id="pause-button" aria-label="Pause game">Ⅱ</button>
+        </div>
+        <div class="vehicle-name-tag" id="vehicle-name-tag"></div>
+        <div class="mission-objective" id="current-objective"></div>
+        <div id="truck-warning" class="truck-warning" role="status" aria-live="polite" hidden>
+            <span class="warning-truck-icon" aria-hidden="true">▰</span>
+            <span class="warning-copy"><strong>SPECIAL TRUCK APPROACHING</strong><small id="truck-warning-distance">220 m</small></span>
+            <span id="truck-warning-arrow" class="warning-arrow" aria-hidden="true">↑</span>
+        </div>
+        <div id="truck-event-status" class="truck-event-status" role="status" aria-live="polite" hidden></div>
+
+        <div class="speed-panel">
+            <small class="selected-car-label" id="hud-car-name">APEX RS</small>
+            <div class="speed-value">
+                <span id="speed">0</span>
+                <small>KM/H</small>
+            </div>
+
+            <div class="gear">GEAR <span id="gear">1</span></div>
+            <div class="nitro-track"><span id="nitro-fill"></span></div>
+            <small class="nitro-label">NITRO · SPACE</small>
+            <div id="truck-mode-hud" class="truck-mode-hud" hidden>
+                <strong id="truck-mode-label">TRUCK RAMPAGE</strong>
+                <span>TRUCK <b id="truck-mode-speed">80</b> KM/H</span>
+                <span id="truck-mode-countdown">02:00</span>
+                <small>RAMPAGE SCORE <b id="truck-rampage-score">0</b></small>
+            </div>
+        </div>
+        <div class="truck-exit-hint" id="truck-exit-hint" hidden>TRUCK RAMPAGE · E TO EXIT</div>
+
+        <div class="controls-info">
+            W / ↑ Accelerate
+            <br>
+            S / ↓ Brake
+            <br>
+            A / D Steer
+        </div>
+
+    </div>
+
+
+</body>
+</html>
